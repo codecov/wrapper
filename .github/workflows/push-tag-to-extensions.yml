@@ -13,17 +13,28 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       CODECOV_WRAPPER_VERSION: ${{ steps.version_output.outputs.CODECOV_WRAPPER_VERSION }}
+      CODECOV_ENV_CHANGES: ${{ steps.version_output.outputs.CODECOV_ENV_CHANGES }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set version variable
         id: version_output
         run: |
-          version=$(cat scripts/version.sh | grep 'CODECOV_WRAPPER_VERSION=' | cut -d\" -f2)
-          echo $version
-          echo "CODECOV_WRAPPER_VERSION=$version" >> $GITHUB_OUTPUT
-          env_changes=$(git diff $(git tag --sort version:refname | tail -n 2 | head -n 1) $(git tag --sort version:refname | tail -n 1) env)
-          echo "CODECOV_ENV_CHANGES=$env_changes" >> $GITHUB_OUTPUT
+          version=$(grep 'CODECOV_WRAPPER_VERSION=' scripts/set_defaults.sh | cut -d\" -f2)
+          if [ -z "$version" ]; then
+            echo "Could not read CODECOV_WRAPPER_VERSION from scripts/set_defaults.sh"
+            exit 1
+          fi
+          echo "$version"
+          echo "CODECOV_WRAPPER_VERSION=$version" >> "$GITHUB_OUTPUT"
+          previous=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=version:refname | grep -vx "v$version" | tail -n 1)
+          {
+            echo "CODECOV_ENV_CHANGES<<EOF"
+            git diff "$previous" "v$version" -- env
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
   bitrise-step:
     needs: set-version

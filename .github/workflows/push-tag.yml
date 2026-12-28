@@ -27,7 +27,9 @@ jobs:
         run: |
           echo "repository: ${{ inputs.repository }}"
           echo "version: ${{ inputs.version }}"
-          echo "env_changes: ${{ inputs.env_changes }}"
+          echo "env_changes: $ENV_CHANGES"
+        env:
+          ENV_CHANGES: ${{ inputs.env_changes }}
 
       - name: Generate a token
         id: app-token
@@ -69,6 +71,7 @@ jobs:
 
       - name: Create pull request into main
         run: |
-          gh pr create --title "chore(release): wrapper -${{ inputs.version }}" --body "${{ inputs.env_changes }}" --base "main"
+          gh pr create --title "chore(release): wrapper -${{ inputs.version }}" --body "$ENV_CHANGES" --base "main"
         env:
+          ENV_CHANGES: ${{ inputs.env_changes }}
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
